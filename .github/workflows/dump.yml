@@ -1,0 +1,26 @@
+name: Dump ccBorder dylib
+on: workflow_dispatch
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: disassemble
+        run: |
+          set -e
+          TOOL=$(ls /usr/lib/llvm-*/bin/llvm-objdump 2>/dev/null | head -1 || true)
+          if [ -z "$TOOL" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq llvm; TOOL=$(ls /usr/lib/llvm-*/bin/llvm-objdump | head -1); fi
+          echo "TOOL=$TOOL"
+          $TOOL --macho --no-show-raw-insn -d CCBorder.dylib > disasm.txt
+          $TOOL --macho --objc-meta-data CCBorder.dylib > objc.txt 2>/dev/null || true
+          $TOOL --macho -h CCBorder.dylib > headers.txt 2>/dev/null || true
+          $TOOL --macho --syms CCBorder.dylib > syms.txt 2>/dev/null || true
+          wc -l disasm.txt objc.txt headers.txt syms.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ccborder-disasm
+          path: |
+            disasm.txt
+            objc.txt
+            headers.txt
+            syms.txt
