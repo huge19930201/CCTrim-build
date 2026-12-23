@@ -1,0 +1,9 @@
+Package: com.cctrim.tweak
+Name: CCTrim
+Version: 1.0.12
+Architecture: iphoneos-arm64e
+Section: Tweaks
+Maintainer: huge19930201
+Author: CCTrim Project (credits: fiore, P2KDev, level3tjg, Nightwind, sini921)
+Depends: mobilesubstrate, firmware (>= 16.0), com.opa334.libsandy, preferenceloader
+Description: CCTrim — 控制中心外观自定义：模块边框与圆角、滑块实时百分比（自定义符号）、播放器模块布局、集成 BetterCCBrightness 与 HorizontalSliders。RootHide / arm64e。
