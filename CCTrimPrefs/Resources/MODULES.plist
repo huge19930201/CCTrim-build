@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>独立分组接入，可单独关闭</string>
+			<key>label</key>
+			<string>开源模块</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.cctrim.prefs.reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.cctrim.prefs</string>
+			<key>infoMessage</key>
+			<string>亮度模块：自动锁定 / 自动亮度 / 降低白点 / 夜览滑块</string>
+			<key>key</key>
+			<string>DisplayModuleEnable</string>
+			<key>label</key>
+			<string>BetterCCBrightness</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.cctrim.prefs.reload</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.cctrim.prefs</string>
+			<key>infoMessage</key>
+			<string>把亮度与音量滑块改为 2x1 横向布局</string>
+			<key>key</key>
+			<string>enableHorizontalSliders</string>
+			<key>label</key>
+			<string>HorizontalSliders</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>开源模块</string>
+</dict>
+</plist>
