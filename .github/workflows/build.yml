@@ -1,0 +1,107 @@
+name: Build CCTrim
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: ARM64 macOS runner label
+        type: string
+        default: macos-26
+
+permissions:
+  contents: read
+
+env:
+  FINALPACKAGE: 1
+  DEBUG: 0
+  THEOS: ${{ github.workspace }}/theos-roothide
+  THEOS_PACKAGE_SCHEME: roothide
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+
+jobs:
+  compile:
+    name: Compile CCTrim (RootHide arm64e)
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Verify ARM64 runner
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          echo "runner arch: $arch"
+          test "$arch" = arm64 || { echo 'ARM64 runner required'; exit 1; }
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Xcode and PATH
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_16.4.app/Contents/Developer ]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer" >> "$GITHUB_ENV"
+          fi
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          echo 'THEOS_IGNORE_PARALLEL_BUILDING_NOTICE=yes' >> "$HOME/.theosrc"
+          xcrun clang --version | head -1
+
+      - name: Install build tools
+        run: |
+          set -uo pipefail
+          run_with_timeout() { local s="$1"; shift; "$@" & local pid=$!; local i=0; while kill -0 "$pid" 2>/dev/null; do i=$((i+1)); if [ "$i" -ge "$s" ]; then kill -9 "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; return 124; fi; sleep 1; done; wait "$pid"; }
+          ok=0
+          for attempt in 1 2; do
+            echo "brew attempt $attempt"
+            if run_with_timeout 420 brew install ldid dpkg xz; then ok=1; break; fi
+            [ "$attempt" -eq 2 ] && break
+            sleep 5
+          done
+          test "$ok" -eq 1 || { echo "brew install failed"; exit 1; }
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+          for tool in ldid dpkg-deb xz; do command -v "$tool" >/dev/null || { echo "missing $tool"; exit 1; }; done
+
+      - name: Checkout pinned RootHide Theos
+        uses: actions/checkout@v4
+        with:
+          repository: roothide/theos
+          ref: d4826f4e54127cfe1de88103b69b92107591c05b
+          path: theos-roothide
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install pinned iOS 16.5 SDK
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz"
+          curl --fail --location --retry 3 \
+            'https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz' \
+            --output "$sdk"
+          printf '%s  %s\n' '5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb' "$sdk" | shasum -a 256 -c -
+          mkdir -p "$THEOS/sdks"
+          tar -xJf "$sdk" -C "$THEOS/sdks"
+          test -f "$THEOS/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework/Preferences.tbd"
+
+      - name: Compile and package
+        run: |
+          set -euo pipefail
+          set +e
+          make -k -j4 package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1 DEBUG=0 2>&1 | tee build.log
+          ec=${PIPESTATUS[0]}
+          set -e
+          if [ "$ec" -ne 0 ] || grep -qE "error:" build.log; then
+            echo "::error::CCTrim build failed"
+            grep -nE "error:" build.log | head -60 || true
+            exit 1
+          fi
+          ls -la packages/
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCTrim-1.0.8-arm64e
+          path: packages/*.deb
+          if-no-files-found: error
+          retention-days: 14
